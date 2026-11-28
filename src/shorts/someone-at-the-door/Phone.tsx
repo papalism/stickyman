@@ -7,7 +7,7 @@ import type { HandPose } from "./Hands";
 
 export type PhoneScreen =
   | { kind: "message"; texts: string[] }
-  | { kind: "call"; pulse: number; connected?: boolean }
+  | { kind: "call"; pulse: number; connected?: boolean; timer?: string }
   | { kind: "off" };
 
 const W = 540;
@@ -109,7 +109,7 @@ const paint = (screen: PhoneScreen) => (g: CanvasRenderingContext2D) => {
     g.fillText("Alex", W / 2, 610);
     g.fillStyle = "#9fb0d6";
     g.font = "600 44px Fredoka, Arial, sans-serif";
-    g.fillText(screen.connected ? "on speaker · 00:03" : "incoming call…", W / 2, 680);
+    g.fillText(screen.connected ? `on speaker · ${screen.timer ?? "00:03"}` : "incoming call…", W / 2, 680);
     for (const [x, c] of (screen.connected ? [[270, "#e5484d"]] : [[150, "#e5484d"], [390, "#2fbf71"]]) as [number, string][]) {
       g.fillStyle = c;
       g.beginPath();
@@ -159,7 +159,7 @@ const paint = (screen: PhoneScreen) => (g: CanvasRenderingContext2D) => {
 
 export const Phone: React.FC<{ position: THREE.Vector3; rotation: THREE.Quaternion; screen: PhoneScreen }> = ({ position, rotation, screen }) => {
   const key =
-    screen.kind === "message" ? screen.texts.join("|") : screen.kind === "call" ? `call${Math.round(screen.pulse * 12)}${screen.connected ? "c" : ""}` : "off";
+    screen.kind === "message" ? screen.texts.join("|") : screen.kind === "call" ? `call${Math.round(screen.pulse * 12)}${screen.connected ? "c" + (screen.timer ?? "") : ""}` : "off";
   const tex = usePainted(W, H, paint(screen), [key]);
   return (
     <group position={position} quaternion={rotation}>

@@ -161,7 +161,52 @@ def heartbeat() -> list[float]:
     return out
 
 
+def rattle() -> list[float]:
+    """A door handle being tried from the other side: a quick run of metallic clacks."""
+    rnd = random.Random(31)
+    n = int(RATE * 0.75)
+    out = [0.0] * n
+    for start in (0.0, 0.11, 0.2, 0.33, 0.41, 0.56):
+        level = 0.6 + rnd.random() * 0.4
+        for i in range(int(RATE * 0.07)):
+            t = i / RATE
+            k = int(start * RATE) + i
+            if k < n:
+                out[k] += level * (math.sin(2 * math.pi * 2300 * t) * math.exp(-t * 120) * 0.5
+                                   + math.sin(2 * math.pi * 640 * t) * math.exp(-t * 70) * 0.6
+                                   + rnd.uniform(-1, 1) * math.exp(-t * 700) * 0.5)
+    return out
+
+
+def creak() -> list[float]:
+    """A door moving slowly on a dry hinge."""
+    rnd = random.Random(17)
+    n = int(RATE * 1.3)
+    out, phase = [], 0.0
+    for i in range(n):
+        t = i / RATE
+        env = math.sin(math.pi * min(1.0, t / 1.3)) ** 1.5
+        freq = 310 + 90 * math.sin(2 * math.pi * 1.1 * t) + 25 * math.sin(2 * math.pi * 7 * t)
+        phase += 2 * math.pi * freq / RATE
+        stick = 1.0 if math.sin(2 * math.pi * 23 * t) > -0.2 else 0.25  # stick-slip chatter
+        out.append(env * stick * (math.sin(phase) * 0.6 + math.sin(phase * 2.01) * 0.25 + rnd.uniform(-1, 1) * 0.05))
+    return out
+
+
+def footstep_far() -> list[float]:
+    """A footstep on carpet heard through a door: only the low thump gets through."""
+    n = int(RATE * 0.24)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        out.append(math.sin(2 * math.pi * 70 * t) * math.exp(-t * 24) + 0.3 * math.sin(2 * math.pi * 140 * t) * math.exp(-t * 40))
+    return out
+
+
 if __name__ == "__main__":
+    write("rattle.wav", rattle())
+    write("creak.wav", creak())
+    write("footstep_far.wav", footstep_far())
     write("heartbeat.wav", heartbeat())
     write("knock.wav", knock())
     write("footstep.wav", footstep())

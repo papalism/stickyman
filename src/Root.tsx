@@ -4,6 +4,7 @@ import { AirplaneWindowShort } from "./shorts/airplane-window/AirplaneWindowShor
 import { CheeseAllergyShort } from "./shorts/cheese-allergy/CheeseAllergyShort";
 import { McFlurrySpoonShort, TEST_TIMING } from "./shorts/mcflurry-spoon/McFlurrySpoonShort";
 import { SomeoneAtTheDoor } from "./shorts/someone-at-the-door/SomeoneAtTheDoor";
+import { SomeoneAtTheDoorPart2 } from "./shorts/someone-at-the-door-part-2/SomeoneAtTheDoorPart2";
 import { StrangerPreview, STRANGER_PREVIEW_FRAMES } from "./shorts/someone-at-the-door/StrangerPreview";
 import { DoorSample, SAMPLE } from "./shorts/someone-at-the-door/DoorSample";
 import { loadTiming, type Timing } from "./lib/timing";
@@ -22,6 +23,7 @@ const SHORTS: { id: string; short: string; component: React.FC<{ timing: Timing 
   { id: "CheeseAllergy", short: "cheese-allergy", component: CheeseAllergyShort },
   { id: "McFlurrySpoon", short: "mcflurry-spoon", component: McFlurrySpoonShort },
   { id: "SomeoneAtTheDoor", short: "someone-at-the-door", component: SomeoneAtTheDoor },
+  { id: "SomeoneAtTheDoorPart2", short: "someone-at-the-door-part-2", component: SomeoneAtTheDoorPart2 },
 ];
 
 export const RemotionRoot: React.FC = () => (

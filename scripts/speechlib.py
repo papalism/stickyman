@@ -30,6 +30,19 @@ def read_wav(path: Path) -> tuple[np.ndarray, int]:
         return data, w.getframerate()
 
 
+def write_stereo(path: Path, left: np.ndarray, right: np.ndarray, rate: int = RATE) -> None:
+    """Two-channel WAV, for narration where a voice has its own place between the speakers."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pcm = np.empty(len(left) * 2, dtype="<i2")
+    pcm[0::2] = (np.clip(left, -1.0, 1.0) * 32767.0).astype("<i2")
+    pcm[1::2] = (np.clip(right, -1.0, 1.0) * 32767.0).astype("<i2")
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(pcm.tobytes())
+
+
 def write_wav(path: Path, samples: np.ndarray, rate: int = RATE, channels: int = 1) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     pcm = (np.clip(samples, -1.0, 1.0) * 32767.0).astype("<i2")
@@ -248,6 +261,29 @@ def _number_words(n: int) -> str:
     return str(n)
 
 
+# The transcript check compares words, not spelling habits: "I'm" = "I am", "you're" = "your"
+# (they sound the same), "20" = "twenty", and punctuation or quote style never counts.
+_CONTRACTIONS = {
+    "i'm": "i am", "you're": "you are", "he's": "he is", "she's": "she is", "it's": "it is", "that's": "that is",
+    "what's": "what is", "who's": "who is", "where's": "where is", "there's": "there is", "we're": "we are",
+    "they're": "they are", "i've": "i have", "you've": "you have", "we've": "we have", "i'll": "i will",
+    "you'll": "you will", "don't": "do not", "doesn't": "does not", "didn't": "did not", "can't": "can not",
+    "cannot": "can not", "won't": "will not", "isn't": "is not", "aren't": "are not", "wasn't": "was not",
+    "i'd": "i would", "you'd": "you would", "let's": "let us", "gonna": "going to",
+}
+_SOUND_ALIKE = {"your": "you are", "youre": "you are", "its": "it is", "their": "they are", "theyre": "they are",
+                "whos": "who is", "whose": "who is", "im": "i am", "ok": "okay"}
+
+
+def comparable_words(text: str) -> list[str]:
+    """Words of a text in one canonical form, for comparing a script with a transcript."""
+    out: list[str] = []
+    for w in words_of(spell_numbers(text)):
+        w = w.strip("'")
+        out.extend((_CONTRACTIONS.get(w) or _SOUND_ALIKE.get(w) or w).split())
+    return out
+
+
 def spell_numbers(text: str) -> str:
     """Speech-to-text writes "20" where the script says "twenty"; compare them as the same words."""
     return re.sub(r"\d+", lambda m: " " + _number_words(int(m.group())) + " ", text)
@@ -255,9 +291,9 @@ def spell_numbers(text: str) -> str:
 
 def word_recall(expected_text: str, heard_text: str) -> tuple[float, list[str]]:
     """Share of the expected words that were heard (order-insensitive, counts respected)."""
-    expected = words_of(spell_numbers(expected_text))
+    expected = comparable_words(expected_text)
     pool: dict[str, int] = {}
-    for w in words_of(spell_numbers(heard_text)):
+    for w in comparable_words(heard_text):
         pool[w] = pool.get(w, 0) + 1
     hit, missed = 0, []
     for w in expected:

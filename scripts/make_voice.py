@@ -32,7 +32,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import speechlib  # noqa: E402
-from speechlib import RATE, db, loudness_gain, soft_limit, log, read_wav, rms, transcribe, word_recall, word_times, words_of, write_wav  # noqa: E402
+from speechlib import RATE, db, loudness_gain, soft_limit, log, read_wav, rms, transcribe, word_recall, word_times, words_of, write_stereo, write_wav  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 VOICE_DIR = ROOT / ".voices"
@@ -275,8 +275,19 @@ def main() -> int:
     clips: list[np.ndarray] = []
     total, gap, tail = 0.0, base_gap, base_tail
     for attempt in range(4):
-        clips = [synth(args.engine, model(l.get("voice", cfg["voice"])), l["spoken"], work / f"{l['id']}.wav",
-                       scale * float(l.get("lengthScale", 1.0)), l.get("voice", cfg["voice"])) for l in cfg["lines"]]
+        clips = []
+        by_id: dict[str, np.ndarray] = {}
+        for l in cfg["lines"]:
+            if l.get("sameAs"):
+                # the very same recording again (an echo): identical samples, only the mix differs
+                if l["sameAs"] not in by_id:
+                    die(f"line '{l['id']}' reuses '{l['sameAs']}', which must come earlier in the script")
+                clip = by_id[l["sameAs"]].copy()
+            else:
+                clip = synth(args.engine, model(l.get("voice", cfg["voice"])), l["spoken"], work / f"{l['id']}.wav",
+                             scale * float(l.get("lengthScale", 1.0)), l.get("voice", cfg["voice"]))
+            by_id[l["id"]] = clip
+            clips.append(clip)
         speech = sum(len(c) for c in clips) / RATE
         gap, tail = base_gap, base_tail
         total = lead + speech + gap * n_gaps + extra + tail
@@ -297,13 +308,19 @@ def main() -> int:
 
     # 3) One narration track on the video timeline, at a single consistent loudness.
     # every sentence at -18 dBFS RMS (voices differ in level), peaks rounded off below -1.5 dBFS
-    track = np.zeros(int(round(total * RATE)), dtype=np.float32)
+    track = np.zeros(int(round(total * RATE)), dtype=np.float32)  # mono sum, used for the checks
+    left, right = track.copy(), track.copy()
     lines, captions, methods = [], [], set()
     t = lead
     for line, clip in zip(cfg["lines"], clips):
         clip = soft_limit(clip * loudness_gain([clip]))  # the clean voice: checked and used for caption timing
         start = int(round(t * RATE))
-        track[start:start + len(clip)] = apply_effect(clip, line.get("effect"), work)
+        wet = apply_effect(clip, line.get("effect"), work) * float(line.get("level", 1.0))
+        # "pan": -1 hard left .. 0 centre .. 1 hard right (equal power, centre unchanged)
+        angle = (float(line.get("pan", 0.0)) + 1) * np.pi / 4
+        left[start:start + len(wet)] = wet * np.cos(angle) * np.sqrt(2)
+        right[start:start + len(wet)] = wet * np.sin(angle) * np.sqrt(2)
+        track[start:start + len(wet)] = (left[start:start + len(wet)] + right[start:start + len(wet)]) / 2
         dur = len(clip) / RATE
         write_wav(work / f"{line['id']}-final.wav", clip)
         check_speech(f"line '{line['id']}'", clip, work / f"{line['id']}-final.wav", line["spoken"], asr=False)
@@ -326,7 +343,10 @@ def main() -> int:
         a["end"] = b["start"] if b["start"] - a["end"] < 0.45 else round(a["end"] + 0.25, 3)
     captions[-1]["end"] = round(captions[-1]["end"] + 0.6, 3)
 
-    write_wav(pub / "narration.wav", track, channels=2)  # stereo, so the renderer keeps it at full level
+    peak = float(max(np.max(np.abs(left)), np.max(np.abs(right)), 1e-6))
+    if peak > 0.84:  # a panned voice is louder on its own side: keep it under the ceiling
+        left, right, track = left * 0.84 / peak, right * 0.84 / peak, track * 0.84 / peak
+    write_stereo(pub / "narration.wav", left, right)  # stereo: the renderer keeps it at full level
     full_text = " ".join(l["text"] for l in lines)
     check_speech("narration.wav", track, pub / "narration.wav", full_text, asr)
 
@@ -335,6 +355,7 @@ def main() -> int:
         "voice": voice_name,
         "lengthScale": round(scale, 3),
         "totalSeconds": round(total, 3),
+        "checkFrames": cfg.get("checkFrames", {}),
         "minSeconds": lo,
         "maxSeconds": hi,
         "audio": f"shorts/{args.short}/narration.wav",

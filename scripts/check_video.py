@@ -256,6 +256,9 @@ def main() -> int:
     frames_dir.mkdir(parents=True, exist_ok=True)
     shots = {f"{n + 1}-{l['id']}": l["start"] + l["duration"] * 0.8 for n, l in enumerate(timing["lines"])}
     shots[f"{len(shots) + 1}-ending"] = min(duration - 0.1, last["start"] + last["duration"] + 0.3)
+    # extra frames a Short asks for, e.g. its closing card: seconds from the start, or from the end if negative
+    for name, at in timing.get("checkFrames", {}).items():
+        shots[f"{len(shots) + 1}-{name}"] = at if at >= 0 else duration + at
     for name, t in shots.items():
         target = frames_dir / f"{name}.jpg"
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", str(video), "-frames:v", "1", "-q:v", "3", str(target)], check=True)
