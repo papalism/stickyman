@@ -11,6 +11,7 @@ entirely on GitHub Actions — no PC, no manual editing, no voice recording, no 
 | When a Cheese Prank Turned Fatal | `cheese-allergy` | `CheeseAllergy` | `stickman-cheese-allergy` | `cheese-allergy-short.mp4` |
 | Why Did McFlurry Spoons Have a Square Hole? (3D) | `mcflurry-spoon` | `McFlurrySpoon` | `stickman-mcflurry-spoon` | `mcflurry-spoon-short.mp4` |
 | Someone Is Outside Your Door (cel-shaded 3D, fiction) | `someone-at-the-door` | `SomeoneAtTheDoor` | `stickman-someone-at-the-door` | `someone-at-the-door.mp4` |
+| Someone at the Door, Part 2 (follows SPEAK) | `someone-at-the-door-part-2` | `SomeoneAtTheDoorPart2` | `stickman-door-part-2` | `someone-at-the-door-part-2.mp4` |
 
 ## Get a video from your phone
 

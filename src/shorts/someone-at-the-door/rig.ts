@@ -78,7 +78,7 @@ const GRIP_CLOSE = v(0.15, 1.52, 0.46);
 
 // --- hand poses ----------------------------------------------------------------------------------
 const H = DOOR.handle;
-const handRest = (eye: THREE.Vector3): HandPose => ({
+export const handRest = (eye: THREE.Vector3): HandPose => ({
   wrist: v(eye.x + 0.25, eye.y - 0.6, eye.z - 0.1),
   rotation: q(-0.45, 0.1, -1.2), // hanging at the side, thumb forward
   fingers: [0.4, 0.35, 0.25],
@@ -92,7 +92,7 @@ const handRising = (eye: THREE.Vector3): HandPose => ({
   spread: 0.1,
   thumbYaw: 1.05,
 });
-const handOver: HandPose = {
+export const handOver: HandPose = {
   wrist: v(H.x + 0.008, H.y + 0.085, H.z + 0.115),
   rotation: q(-0.42, 0.04, -0.1),
   fingers: [0.25, 0.2, 0.12],
@@ -120,7 +120,7 @@ const handTurn: HandPose = {
   wrist: v(H.x + 0.012, H.y + 0.024, H.z + 0.08),
   rotation: q(-0.16, 0.03, -0.24),
 };
-const handRecoil: HandPose = {
+export const handRecoil: HandPose = {
   wrist: v(H.x + 0.03, H.y + 0.11, H.z + 0.21),
   rotation: q(-0.75, 0.1, -0.25),
   fingers: [0.3, 0.45, 0.3],
@@ -128,7 +128,7 @@ const handRecoil: HandPose = {
   spread: 0.12,
   thumbYaw: 1.1,
 };
-const handHover: HandPose = {
+export const handHover: HandPose = {
   wrist: v(H.x + 0.012, H.y + 0.075, H.z + 0.13),
   rotation: q(-0.4, 0.05, -0.1),
   fingers: [0.55, 0.5, 0.3],
@@ -136,14 +136,14 @@ const handHover: HandPose = {
   spread: 0.06,
   thumbYaw: 0.9,
 };
-const handGuard = (eye: THREE.Vector3): HandPose => ({
+export const handGuard = (eye: THREE.Vector3): HandPose => ({
   // pulled back toward the chest in a loose fist
   wrist: v(eye.x + 0.25, eye.y - 0.56, eye.z - 0.14),
   rotation: q(-0.7, 0.2, -0.95),
   fingers: [1.15, 1.05, 0.65],
   thumb: [0.75, 0.5],
 });
-const handOnDoor: HandPose = {
+export const handOnDoor: HandPose = {
   // palm flat on the door beside the peephole, fingers up
   wrist: v(0.115, 1.41, 0.048),
   rotation: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(v(1, 0, 0), v(0, 0, 1), v(0, -1, 0))).multiply(q(0.06, 0, 0.12)),
@@ -154,15 +154,15 @@ const handOnDoor: HandPose = {
 };
 
 // --- phone positions, relative to the eyes ----------------------------------------------------------
-type PhonePose = { offset: THREE.Vector3; rot: THREE.Quaternion };
+export type PhonePose = { offset: THREE.Vector3; rot: THREE.Quaternion };
 const P_READ: PhonePose = { offset: v(0.0, -0.09, -0.2), rot: q(-0.36, 0, 0) };
 const P_LOWERED: PhonePose = { offset: v(-0.075, -0.215, -0.25), rot: q(-0.75, 0.2, 0.1) };
-const P_SIDE: PhonePose = { offset: v(-0.2, -0.62, -0.1), rot: q(-0.95, 0.5, 0.35) };
-const P_PEEK: PhonePose = { offset: v(-0.12, -0.33, -0.25), rot: q(-0.9, 0.3, 0.16) }; // buzzing at the hip, just in view
-const P_CALL: PhonePose = { offset: v(-0.03, -0.14, -0.175), rot: q(-0.6, 0.1, 0.03) };
-const P_ASIDE: PhonePose = { offset: v(-0.105, -0.3, -0.23), rot: q(-0.85, 0.3, 0.1) };
+export const P_SIDE: PhonePose = { offset: v(-0.2, -0.62, -0.1), rot: q(-0.95, 0.5, 0.35) };
+export const P_PEEK: PhonePose = { offset: v(-0.12, -0.33, -0.25), rot: q(-0.9, 0.3, 0.16) }; // buzzing at the hip, just in view
+export const P_CALL: PhonePose = { offset: v(-0.03, -0.14, -0.175), rot: q(-0.6, 0.1, 0.03) };
+export const P_ASIDE: PhonePose = { offset: v(-0.105, -0.3, -0.23), rot: q(-0.85, 0.3, 0.1) };
 const P_MESSAGE: PhonePose = { offset: v(-0.01, -0.135, -0.19), rot: q(-0.58, 0.03, 0.0) };
-const pmix = (a: PhonePose, b: PhonePose, t: number): PhonePose => ({ offset: a.offset.clone().lerp(b.offset, t), rot: a.rot.clone().slerp(b.rot, t) });
+export const pmix = (a: PhonePose, b: PhonePose, t: number): PhonePose => ({ offset: a.offset.clone().lerp(b.offset, t), rot: a.rot.clone().slerp(b.rot, t) });
 
 export type Screen = "text" | "ringing" | "call" | "locked";
 

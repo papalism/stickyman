@@ -22,6 +22,7 @@ export type StrangerAct = {
   tilt: number; // head tilt, radians
   reach: number; // 0 arm at the side .. 1 hand reaching for the door handle
   breathe: number; // tiny chest movement
+  walk?: { x: number; z: number; yaw: number; stride: number }; // moved from his spot, turned, legs mid-step
 };
 
 const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -106,15 +107,19 @@ const Stranger: React.FC<{ act: StrangerAct }> = ({ act }) => {
     thumbYaw: 0.9,
   };
   const right = mixPose(hang(1), reaching, act.reach);
+  const walk = act.walk ?? { x: 0, z: 0, yaw: 0, stride: 0 };
   return (
-    <group>
+    <group position={[walk.x, Math.abs(walk.stride) * 0.012, z + walk.z]} rotation={[0, walk.yaw, 0]}>
+     <group position={[0, 0, -z]}>
       {/* legs and shoes */}
       {[-1, 1].map((sd) => (
-        <group key={sd}>
+        <group key={sd} position={[0, 0.93, z]} rotation={[sd * walk.stride * 0.42, 0, 0]}>
+         <group position={[0, -0.93, -z]}>
           <Toon geometry={capsuleGeo(0.075, 0.82)} color="#2b3550" position={[sd * 0.11, 0.5, z]} />
           <Toon geometry={boxGeo(0.17, 0.05, 0.02, 0.008)} color="#222a40" position={[sd * 0.11, 0.12, z + 0.075]} outline={0.004} />
           <Toon geometry={sphereGeo(0.09)} color="#f1e6d2" position={[sd * 0.11, 0.05, z + 0.06]} scale={[1, 0.55, 1.7]} />
           <Toon geometry={boxGeo(0.14, 0.03, 0.2, 0.012)} color="#16110f" position={[sd * 0.11, 0.015, z + 0.06]} outline={0.004} />
+         </group>
         </group>
       ))}
       {/* Alex's jacket: body, hem, zip, collar, pockets, chest patch */}
@@ -137,11 +142,12 @@ const Stranger: React.FC<{ act: StrangerAct }> = ({ act }) => {
       <group position={[0.012, 1.975 + chest, z + 0.012]} rotation={[0.04, 0, act.tilt]}>
         <Face blink={act.blink} />
       </group>
+     </group>
     </group>
   );
 };
 
-export const Hallway: React.FC<{ frame: number; act: StrangerAct }> = ({ frame, act }) => {
+export const Hallway: React.FC<{ frame: number; act: StrangerAct | null; stairwell?: boolean }> = ({ frame, act, stairwell = false }) => {
   const carpet = usePainted(128, 128, (g) => {
     g.fillStyle = "#2c4a55";
     g.fillRect(0, 0, 128, 128);
@@ -170,12 +176,41 @@ export const Hallway: React.FC<{ frame: number; act: StrangerAct }> = ({ frame, 
         <planeGeometry args={[1.9, 7.2]} />
         <meshToonMaterial color="#8b93a8" />
       </mesh>
-      {[-1, 1].map((s) => (
-        <mesh key={s} position={[s * 0.95, 1.25, -3.5]} rotation={[0, -s * Math.PI / 2, 0]}>
+      <mesh position={[0.95, 1.25, -3.5]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[7.2, 2.5]} />
+        <meshToonMaterial color="#a8b0c4" />
+      </mesh>
+      {stairwell ? (
+        <group>
+          {/* the left wall with the stairwell opening beside the apartment door */}
+          <mesh position={[-0.95, 1.25, -0.475]} rotation={[0, Math.PI / 2, 0]}>
+            <planeGeometry args={[0.95, 2.5]} />
+            <meshToonMaterial color="#a8b0c4" />
+          </mesh>
+          <mesh position={[-0.95, 1.25, -4.675]} rotation={[0, Math.PI / 2, 0]}>
+            <planeGeometry args={[4.85, 2.5]} />
+            <meshToonMaterial color="#a8b0c4" />
+          </mesh>
+          <mesh position={[-0.95, 2.3, -1.6]} rotation={[0, Math.PI / 2, 0]}>
+            <planeGeometry args={[1.3, 0.4]} />
+            <meshToonMaterial color="#a8b0c4" />
+          </mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-1.7, 0.001, -1.6]}>
+            <planeGeometry args={[1.5, 1.3]} />
+            <meshToonMaterial color="#22343c" />
+          </mesh>
+          <mesh position={[-2.45, 1.25, -1.6]} rotation={[0, Math.PI / 2, 0]}>
+            <planeGeometry args={[1.3, 2.5]} />
+            <meshToonMaterial color="#39435c" />
+          </mesh>
+          <Toon geometry={boxGeo(0.03, 0.14, 0.44, 0.01)} color="#1c7a48" position={[-0.93, 2.2, -1.6]} emissive="#4dff9a" emissiveIntensity={0.9} outline={0.004} />
+        </group>
+      ) : (
+        <mesh position={[-0.95, 1.25, -3.5]} rotation={[0, Math.PI / 2, 0]}>
           <planeGeometry args={[7.2, 2.5]} />
           <meshToonMaterial color="#a8b0c4" />
         </mesh>
-      ))}
+      )}
       <mesh position={[0, 1.25, -7.1]}>
         <planeGeometry args={[1.9, 2.5]} />
         <meshToonMaterial color="#6f7890" />
@@ -189,7 +224,7 @@ export const Hallway: React.FC<{ frame: number; act: StrangerAct }> = ({ frame, 
       ))}
       <Toon geometry={boxGeo(0.9, 0.05, 0.16, 0.02)} color="#f4f7ff" position={[0, 2.46, -1.5]} emissive="#dfe8ff" emissiveIntensity={light} />
       <Toon geometry={boxGeo(0.4, 0.16, 0.04, 0.01)} color="#1c7a48" position={[0, 2.2, -7.05]} emissive="#4dff9a" emissiveIntensity={0.9} />
-      <Stranger act={act} />
+      {act && <Stranger act={act} />}
     </group>
   );
 };

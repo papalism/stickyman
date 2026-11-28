@@ -13,7 +13,11 @@ export const CAPTION_BAND = { left: 60, right: 190, top: 1255, height: 230 };
 
 const clean = (w: string) => w.toLowerCase().replace(/[^a-z']/g, "");
 
-export const Captions: React.FC<{ captions: Caption[]; highlight?: string[] }> = ({ captions, highlight = [] }) => {
+export const Captions: React.FC<{
+  captions: Caption[];
+  highlight?: string[];
+  tint?: (caption: Caption) => string | undefined; // e.g. a colour per speaker
+}> = ({ captions, highlight = [], tint }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
@@ -22,6 +26,7 @@ export const Captions: React.FC<{ captions: Caption[]; highlight?: string[] }> =
 
   const p = pop(frame, fps, Math.round(active.start * fps), 300);
   const hl = new Set(highlight.map(clean));
+  const base = tint?.(active) ?? "white";
 
   return (
     <div
@@ -55,7 +60,7 @@ export const Captions: React.FC<{ captions: Caption[]; highlight?: string[] }> =
         }}
       >
         {active.text.split(" ").map((w, i) => (
-          <span key={i} style={{ color: hl.has(clean(w)) ? "#ffd23f" : "white" }}>
+          <span key={i} style={{ color: hl.has(clean(w)) ? "#ffd23f" : base }}>
             {i > 0 ? " " : ""}
             {w}
           </span>

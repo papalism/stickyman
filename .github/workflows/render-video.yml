@@ -7,12 +7,13 @@ on:
         description: "Which Short to render (folder in src/shorts), or 'all'"
         type: choice
         options:
+          - someone-at-the-door-part-2
           - someone-at-the-door
           - mcflurry-spoon
           - cheese-allergy
           - airplane-window
           - all
-        default: "mcflurry-spoon"
+        default: "someone-at-the-door-part-2"
         required: true
   # Also renders on pull requests that touch the videos, so each MP4 can be checked before merging.
   pull_request:
@@ -100,6 +101,10 @@ jobs:
           print(f"SAMPLE_OUTPUT={sample.get('outputName', '')}")
           print(f"SAMPLE_ARTIFACT={sample.get('artifactName', 'sample')}")
           print(f"SAMPLE_SECONDS={sample.get('seconds', 5)}")
+          # An optional short motion check: the first frames of the video, rendered before the whole thing.
+          motion = cfg.get("motionCheck", {})
+          print(f"MOTION_FRAMES={motion.get('frames', '')}")
+          print(f"MOTION_SECONDS={motion.get('seconds', 0)}")
           PY
 
       - name: Set up Node.js
@@ -164,6 +169,14 @@ jobs:
         if: env.SAMPLE_ONLY != 'true'
         run: python3 scripts/smoke_test_3d.py "$SHORT"
 
+      # A few seconds first, with sound, so a continuity or timing problem shows up before the long render.
+      - name: Motion check (opening seconds)
+        if: env.SAMPLE_ONLY != 'true' && env.MOTION_FRAMES != ''
+        run: |
+          mkdir -p out
+          npx remotion render "$COMPOSITION" "out/$OUTPUT-motion-check.mp4" --frames="$MOTION_FRAMES" --concurrency=2 $GL_FLAG
+          python3 scripts/check_sample.py "out/$OUTPUT-motion-check.mp4" "$MOTION_SECONDS"
+
       - name: Render 1080x1920 video
         if: env.SAMPLE_ONLY != 'true'
         run: |
@@ -193,6 +206,7 @@ jobs:
           cp "out/$OUTPUT.mp4" out/voice-*.wav out/voice-license.txt out/check-report.md deliver/
           cp -r out/frames deliver/frames
           if [ -d out/3d-test ]; then cp -r out/3d-test deliver/3d-test; fi
+          if [ -f "out/$OUTPUT-motion-check.mp4" ]; then cp "out/$OUTPUT-motion-check.mp4" deliver/; fi
 
       - name: Upload MP4
         if: env.SAMPLE_ONLY != 'true'

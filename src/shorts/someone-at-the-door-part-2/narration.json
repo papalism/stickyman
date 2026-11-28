@@ -1,0 +1,143 @@
+{
+  "title": "Someone at the Door - Part 2",
+  "composition": "SomeoneAtTheDoorPart2",
+  "outputName": "someone-at-the-door-part-2",
+  "artifactName": "stickman-door-part-2",
+  "gl": "swangle",
+  "motionCheck": {
+    "frames": "0-209",
+    "seconds": 7
+  },
+  "checkFrames": {
+    "choice-card": -0.9
+  },
+  "engine": "kokoro",
+  "voice": "am_michael",
+  "voiceLicenseNote": "Kokoro-82M v1.0: model weights Apache License 2.0, kokoro-onnx runner MIT. Narrator and protagonist: am_michael. Alex: am_puck. The license record is saved next to the MP4 as voice-license.txt on every render.",
+  "lengthScale": 1.0,
+  "minLengthScale": 1.0,
+  "maxLengthScale": 1.0,
+  "gapSeconds": 0.45,
+  "maxGapSeconds": 0.45,
+  "leadInSeconds": 0.5,
+  "tailSeconds": 5.2,
+  "maxTailSeconds": 5.2,
+  "minSeconds": 34,
+  "maxSeconds": 38,
+  "previewText": "You watch him walk away. Then the front door handle moves again.",
+  "voiceSamples": [
+    {
+      "file": "voice-preview-your-line-clean.wav",
+      "voice": "am_michael",
+      "text": "Alex... is that you?"
+    },
+    {
+      "file": "voice-preview-your-line-from-the-hallway.wav",
+      "voice": "am_michael",
+      "effect": "door",
+      "text": "Alex... is that you?"
+    },
+    {
+      "file": "voice-preview-alex-phone.wav",
+      "voice": "am_puck",
+      "effect": "phone",
+      "text": "That sounded like you. I'm downstairs. Where are you?"
+    }
+  ],
+  "lines": [
+    {
+      "id": "ask",
+      "speaker": "you",
+      "pauseAfter": 1.4,
+      "captions": [
+        {
+          "show": "“Alex… is that you?”",
+          "say": "Alex... is that you?"
+        }
+      ]
+    },
+    {
+      "id": "echo",
+      "speaker": "echo",
+      "sameAs": "ask",
+      "effect": "door",
+      "pauseAfter": 3.0,
+      "captions": [
+        {
+          "show": "“Alex… is that you?”",
+          "say": "Alex... is that you?"
+        }
+      ]
+    },
+    {
+      "id": "sounded",
+      "speaker": "alex",
+      "voice": "am_puck",
+      "effect": "phone",
+      "pauseAfter": 0.55,
+      "captions": [
+        {
+          "show": "“That sounded like you.”",
+          "say": "That sounded like you."
+        }
+      ]
+    },
+    {
+      "id": "once",
+      "speaker": "you",
+      "pauseAfter": 2.2,
+      "captions": [
+        {
+          "show": "“I only said it once.”",
+          "say": "I only said it once."
+        }
+      ]
+    },
+    {
+      "id": "watch",
+      "pauseAfter": 4.5,
+      "captions": [
+        "You watch him",
+        "walk away."
+      ]
+    },
+    {
+      "id": "inside",
+      "speaker": "echo",
+      "sameAs": "ask",
+      "pan": -0.6,
+      "pauseAfter": 5.0,
+      "captions": [
+        {
+          "show": "“Alex… is that you?”",
+          "say": "Alex... is that you?"
+        }
+      ]
+    },
+    {
+      "id": "downstairs",
+      "speaker": "alex",
+      "voice": "am_puck",
+      "effect": "phone",
+      "pauseAfter": 2.0,
+      "captions": [
+        {
+          "show": "“I'm downstairs.",
+          "say": "I'm downstairs."
+        },
+        {
+          "show": "Where are you?”",
+          "say": "Where are you?"
+        }
+      ]
+    },
+    {
+      "id": "moves",
+      "captions": [
+        "Then the front",
+        "door handle",
+        "moves again."
+      ]
+    }
+  ]
+}

@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
 import { rand } from "../../lib/anim";
-import { Toon, boxGeo, cylGeo, sphereGeo, usePainted } from "../../three/toon";
+import { Toon, between, boxGeo, cylGeo, sphereGeo, usePainted } from "../../three/toon";
+import { Hand, type HandPose } from "./Hands";
 
 /**
  * One coherent apartment, in metres. You stand in the entry looking at the front door.
@@ -87,12 +88,107 @@ const Burst: React.FC<{ strength: number; y: number; size: number }> = ({ streng
   );
 };
 
-export const Apartment: React.FC<{ frame: number; lampFlicker?: number; handleTurn?: number; knock?: number; knockY?: number }> = ({
+export const BEDROOM = { hinge: -0.92, width: 0.86, height: 2.04, z: 5.2 }; // door in the back wall, hinged on its right
+
+export type BedroomState = {
+  open: number; // radians the door stands ajar, swinging into the bedroom
+  grip: number; // 0 nobody .. 1 a hand has come around the edge and closed on it
+};
+
+/** The bedroom door in the back wall: a lit room behind it, a strip of light on the floor, and a hand. */
+const BedroomDoor: React.FC<{ state: BedroomState }> = ({ state }) => {
+  const { hinge, width: w, height: h, z } = BEDROOM;
+  const left = hinge - w; // the jamb the door closes against
+  const gap = w * (1 - Math.cos(state.open)); // how wide the opening looks from the living room
+  const strip = useMemo(() => new THREE.BufferGeometry(), []);
+  useLayoutEffect(() => {
+    // light from the gap fans out across the floor toward the front door
+    const far = 2.3;
+    const pts = [left, 0.012, z - 0.06, left + gap, 0.012, z - 0.06, left - 0.2 + gap * 3.4 + 0.02, 0.012, far, left - 0.2, 0.012, far];
+    strip.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pts), 3));
+    strip.setIndex([0, 2, 1, 0, 3, 2]);
+  }, [strip, left, gap, z]);
+  const slide = Math.min(1, state.grip / 0.6);
+  const press = Math.max(0, (state.grip - 0.5) / 0.5);
+  // The hand comes out of the room through the gap and closes on the door's edge: the wrist and its
+  // yellow cuff stay in the opening, the fingers lie on the face of the door that looks into the living room.
+  // hand space here: fingers toward the hinge, palm against the door, thumb down
+  const handBasis = new THREE.Quaternion().setFromRotationMatrix(
+    new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0)),
+  );
+  const pose: HandPose = {
+    wrist: new THREE.Vector3(0, 0, 0),
+    rotation: handBasis,
+    fingers: [0.5 - 0.22 * press, 0.3 - 0.05 * press, 0.3 * press + 0.05],
+    thumb: [0.3, 0.3],
+    spread: 0.07,
+  };
+  const wristX = -w - 0.105 - (1 - slide) * 0.07;
+  const wristZ = -0.075 + (1 - slide) * 0.34; // from inside the room, round to the front
+  const sleeve = between(new THREE.Vector3(-0.008, 0, 0.006), new THREE.Vector3(-0.07, -0.02, 0.24));
+  return (
+    <group>
+      {/* the lit bedroom beyond the doorway */}
+      <mesh position={[hinge - w / 2 - 0.4, h / 2, z + 1.4]} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={[4, h + 0.6]} />
+        <meshBasicMaterial color="#fff0d2" toneMapped={false} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[hinge - w / 2 - 0.4, 0.004, z + 0.7]}>
+        <planeGeometry args={[4, 1.4]} />
+        <meshBasicMaterial color="#e9b877" toneMapped={false} />
+      </mesh>
+      <mesh geometry={strip}>
+        <meshBasicMaterial color="#ffc97a" transparent opacity={0.5} toneMapped={false} side={THREE.DoubleSide} />
+      </mesh>
+      {/* frame */}
+      <Toon geometry={boxGeo(0.09, h + 0.09, 0.1, 0.012)} color="#f1e6d2" position={[left - 0.045, (h + 0.09) / 2, z - 0.04]} />
+      <Toon geometry={boxGeo(0.09, h + 0.09, 0.1, 0.012)} color="#f1e6d2" position={[hinge + 0.045, (h + 0.09) / 2, z - 0.04]} />
+      <Toon geometry={boxGeo(w + 0.18, 0.09, 0.1, 0.012)} color="#f1e6d2" position={[hinge - w / 2, h + 0.045, z - 0.04]} />
+      {/* the door leaf, swinging about its hinge */}
+      <group position={[hinge, 0, z + 0.03]} rotation={[0, state.open, 0]}>
+        <Toon geometry={boxGeo(w, h, 0.045, 0.008)} color="#f4ead8" position={[-w / 2, h / 2, 0]} />
+        <Toon geometry={boxGeo(w - 0.24, 0.74, 0.02, 0.008)} color="#e9dcc4" position={[-w / 2, 1.44, -0.028]} outline={0.005} />
+        <Toon geometry={boxGeo(w - 0.24, 0.62, 0.02, 0.008)} color="#e9dcc4" position={[-w / 2, 0.5, -0.028]} outline={0.005} />
+        <Toon geometry={sphereGeo(0.03)} color="#c9a24a" position={[-w + 0.09, 1.02, -0.05]} outline={0.004} />
+        {state.grip > 0.01 && (
+          <group position={[wristX, 1.16, wristZ]} scale={1.75}>
+            {/* yellow sleeve reaching through the gap from inside the room */}
+            <Toon
+              geometry={cylGeo(0.042, 0.054, 1, 16)}
+              color="#d99a16"
+              outline={0.004}
+              position={sleeve.position}
+              quaternion={sleeve.quaternion}
+              scale={[1, sleeve.length, 1]}
+              emissive="#c98a10"
+              emissiveIntensity={0.5}
+            />
+            <Hand pose={pose} skin="#f1d9c2" />
+            {/* a little of the bedroom's light falls on the fingers */}
+            <pointLight position={[-0.03, 0.03, -0.1]} intensity={0.1} color="#ffe0b0" distance={0.5} decay={1.8} />
+          </group>
+        )}
+      </group>
+    </group>
+  );
+};
+
+export const Apartment: React.FC<{
+  frame: number;
+  lampFlicker?: number;
+  handleTurn?: number;
+  knock?: number;
+  knockY?: number;
+  dim?: number; // 0 as in Part 1 .. 1 the lights have dropped
+  bedroom?: BedroomState;
+}> = ({
   frame,
   lampFlicker = 0,
   handleTurn = 0,
   knock = 0,
   knockY = 1.25,
+  dim = 0,
+  bedroom,
 }) => {
   const wall = usePainted(256, 256, (g) => {
     g.fillStyle = "#d9b98c";
@@ -144,11 +240,11 @@ export const Apartment: React.FC<{ frame: number; lampFlicker?: number; handleTu
   return (
     <group>
       {/* lighting: a warm lamp by the door, a ceiling light behind you, cool night from the window */}
-      <ambientLight intensity={0.5} color="#ffd9b0" />
-      <pointLight position={[-1.25, 1.35, 0.5]} intensity={2.6 * flick} color="#ffb05a" distance={7} decay={1.6} />
+      <ambientLight intensity={0.5 - 0.27 * dim} color="#ffd9b0" />
+      <pointLight position={[-1.25, 1.35, 0.5]} intensity={2.6 * flick * (1 - 0.55 * dim)} color="#ffb05a" distance={7} decay={1.6} />
       <directionalLight
         position={[-1.4, 2.5, 2.6]}
-        intensity={1.9}
+        intensity={1.9 - 1.4 * dim}
         color="#ffe2b8"
         castShadow
         shadow-mapSize={[2048, 2048]}
@@ -202,12 +298,29 @@ export const Apartment: React.FC<{ frame: number; lampFlicker?: number; handleTu
         <planeGeometry args={[Z1 + 0.2, WALL_H]} />
         <meshToonMaterial map={wall} />
       </mesh>
-      <mesh position={[0, WALL_H / 2, Z1]} rotation={[0, Math.PI, 0]}>
-        <planeGeometry args={[wallX, WALL_H]} />
-        <meshToonMaterial map={wall} />
-      </mesh>
+      {bedroom ? (
+        // the back wall with the bedroom doorway cut out of it
+        <group>
+          {[
+            { x0: X0, x1: BEDROOM.hinge - BEDROOM.width, y0: 0, y1: WALL_H },
+            { x0: BEDROOM.hinge, x1: X1, y0: 0, y1: WALL_H },
+            { x0: BEDROOM.hinge - BEDROOM.width, x1: BEDROOM.hinge, y0: BEDROOM.height, y1: WALL_H },
+          ].map((r, i) => (
+            <mesh key={i} position={[(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, Z1]} rotation={[0, Math.PI, 0]}>
+              <planeGeometry args={[r.x1 - r.x0, r.y1 - r.y0]} />
+              <meshToonMaterial color="#d4b386" />
+            </mesh>
+          ))}
+        </group>
+      ) : (
+        <mesh position={[0, WALL_H / 2, Z1]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[wallX, WALL_H]} />
+          <meshToonMaterial map={wall} />
+        </mesh>
+      )}
 
       <Door handleTurn={handleTurn} />
+      {bedroom && <BedroomDoor state={bedroom} />}
       <Burst strength={knock} y={knockY} size={knockY < 1.4 ? 2.4 : 0.9} />
 
       {/* window on the left wall, with curtains */}
