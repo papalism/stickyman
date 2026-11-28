@@ -108,21 +108,24 @@ const BedroomDoor: React.FC<{ state: BedroomState }> = ({ state }) => {
     strip.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pts), 3));
     strip.setIndex([0, 2, 1, 0, 3, 2]);
   }, [strip, left, gap, z]);
-  const slide = Math.min(1, state.grip / 0.55);
-  const curl = Math.max(0, (state.grip - 0.45) / 0.55);
-  // hand space: fingers along the door toward its free edge, palm on the door's back face, thumb down
+  const slide = Math.min(1, state.grip / 0.6);
+  const press = Math.max(0, (state.grip - 0.5) / 0.5);
+  // The hand comes out of the room through the gap and closes on the door's edge: the wrist and its
+  // yellow cuff stay in the opening, the fingers lie on the face of the door that looks into the living room.
+  // hand space here: fingers toward the hinge, palm against the door, thumb down
   const handBasis = new THREE.Quaternion().setFromRotationMatrix(
-    new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)),
+    new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0)),
   );
   const pose: HandPose = {
     wrist: new THREE.Vector3(0, 0, 0),
     rotation: handBasis,
-    fingers: [1.3 * curl + 0.1, 1.2 * curl + 0.1, 0.45 * curl],
-    thumb: [0.2, 0.2],
-    spread: 0.05,
+    fingers: [0.5 - 0.22 * press, 0.3 - 0.05 * press, 0.3 * press + 0.05],
+    thumb: [0.3, 0.3],
+    spread: 0.07,
   };
-  const wristX = -(w - 0.095) + (1 - slide) * 0.26;
-  const sleeve = between(new THREE.Vector3(0.012, -0.004, 0.02), new THREE.Vector3(-0.2, -0.03, 0.26));
+  const wristX = -w - 0.105 - (1 - slide) * 0.07;
+  const wristZ = -0.075 + (1 - slide) * 0.34; // from inside the room, round to the front
+  const sleeve = between(new THREE.Vector3(-0.008, 0, 0.006), new THREE.Vector3(-0.07, -0.02, 0.24));
   return (
     <group>
       {/* the lit bedroom beyond the doorway */}
@@ -148,7 +151,7 @@ const BedroomDoor: React.FC<{ state: BedroomState }> = ({ state }) => {
         <Toon geometry={boxGeo(w - 0.24, 0.62, 0.02, 0.008)} color="#e9dcc4" position={[-w / 2, 0.5, -0.028]} outline={0.005} />
         <Toon geometry={sphereGeo(0.03)} color="#c9a24a" position={[-w + 0.09, 1.02, -0.05]} outline={0.004} />
         {state.grip > 0.01 && (
-          <group position={[wristX, 1.16, 0.05]} scale={1.75}>
+          <group position={[wristX, 1.16, wristZ]} scale={1.75}>
             {/* yellow sleeve reaching through the gap from inside the room */}
             <Toon
               geometry={cylGeo(0.042, 0.054, 1, 16)}
@@ -162,7 +165,7 @@ const BedroomDoor: React.FC<{ state: BedroomState }> = ({ state }) => {
             />
             <Hand pose={pose} skin="#f1d9c2" />
             {/* a little of the bedroom's light falls on the fingers */}
-            <pointLight position={[-0.03, 0.03, -0.1]} intensity={0.16} color="#ffe0b0" distance={0.5} decay={1.8} />
+            <pointLight position={[-0.03, 0.03, -0.1]} intensity={0.1} color="#ffe0b0" distance={0.5} decay={1.8} />
           </group>
         )}
       </group>
