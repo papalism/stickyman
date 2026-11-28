@@ -128,6 +128,7 @@ export const stateAt = (f: number, m: Marks) => {
   const phoneGaze = gazeAt(AT_DOOR, v(0.08, 1.2, 0.2), 76);
   const peepGaze = gazeAt(AT_PEEPHOLE, DOOR.peephole, 76);
   const bedGaze = gazeAt(IN_ROOM, BEDROOM_DOOR, 44);
+  const handGaze = gazeAt(IN_ROOM, v(BEDROOM.hinge - BEDROOM.width + 0.02, 1.34, BEDROOM.z), 30); // the hand sits just below centre
   const backGaze = gazeAt(IN_ROOM, v(0.3, 1.02, 0), 30); // the front door handle, back over the shoulder
   const gazeKeys: Key<Gaze>[] = [
     { f: m.startle, v: handleGaze },
@@ -143,11 +144,13 @@ export const stateAt = (f: number, m: Marks) => {
     { f: m.turn + 13, v: { yaw: bedGaze.yaw + 0.16, pitch: -0.2, fov: 70 } }, // fast turn, a little too far...
     { f: m.turn + 24, v: { yaw: bedGaze.yaw - 0.03, pitch: bedGaze.pitch - 0.02, fov: 62 } }, // ...and settle
     { f: m.turn + 56, v: bedGaze }, // the eyes fix on the bedroom door
-    { f: m.glance, v: bedGaze },
+    { f: m.grip + 4, v: bedGaze },
+    { f: m.grip + 30, v: handGaze }, // ...and close in on the hand at its edge
+    { f: m.glance, v: handGaze },
     { f: m.glance + 9, v: backGaze }, // one quick look over the shoulder
     { f: m.glanceBack - 9, v: backGaze },
-    { f: m.glanceBack, v: bedGaze },
-    { f: m.end, v: { ...bedGaze, fov: 40 } },
+    { f: m.glanceBack, v: handGaze },
+    { f: m.end, v: { ...handGaze, fov: 27 } },
   ];
   const gaze = track(gazeKeys, f, gmix);
   if (f >= m.rattle && f < m.glance) gaze.yaw += Math.exp(-(f - m.rattle) / 5) * Math.sin((f - m.rattle) * 1.1) * 0.02; // a flinch at the sound behind
