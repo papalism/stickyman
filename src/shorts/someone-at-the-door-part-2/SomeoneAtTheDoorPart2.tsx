@@ -59,7 +59,11 @@ const Sound: React.FC<{ m: Marks }> = ({ m }) => {
       {one(m.handleStops, "click", 0.22, 8)}
       {one(m.buzz, "buzz", 0.45, 14)}
       {/* his footsteps through the door, each one fainter */}
-      {m.strangerSteps.map((at, i) => one(at, "footstep_far", [0.5, 0.42, 0.32, 0.22, 0.13, 0.07][i] ?? 0.05, 9))}
+      {m.strangerSteps.map((at, i) => {
+        // under the narrator they stay low; once he has finished they are the only sound, fading out
+        const spoken = at >= L.watch.s - 4 && at < L.watch.e + 2;
+        return one(at, "footstep_far", spoken ? 0.07 : ([0.34, 0.2, 0.18, 0.16, 0.14, 0.09, 0.05][i] ?? 0.05), 9);
+      })}
       {/* inside: the bedroom door, the phone, the handle behind you */}
       {one(m.turn + 52, "creak", 0.16, 38)}
       {one(L.downstairs.s - 14, "buzz", 0.3, 12)}

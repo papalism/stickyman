@@ -65,7 +65,7 @@ export const marksFrom = (timing: Timing, fps: number, durationInFrames: number)
     choiceAt: glance + 44,
     black: durationInFrames - 5,
     end: durationInFrames,
-    strangerSteps: [4, 34, 47, 60, 73, 88].map((d) => line.once.e + 42 + d),
+    strangerSteps: [4, 34, 47, 60, 73, 88, 103].map((d) => line.once.e + 42 + d),
   };
 };
 
